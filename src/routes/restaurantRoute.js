@@ -20,8 +20,8 @@ router.post('/:id/images', authenticate,upload.array("files", 5), restaurantCont
 router.post('/:restaurantId/create-food-item', authenticate, foodItemController.createFoodItem);
 router.get('/:restaurantId/food-items', authenticate, foodItemController.getRestaurantFoodItems);
 router.get('/:restaurantId/show-food-item/:id', authenticate, foodItemController.getFoodItemById);
-// router.put('/:restaurantId/food-item/:id', authenticate, foodItemController.updateFoodItem);
-// router.patch('/:restaurantId/food-item/:id/status', authenticate, foodItemController.updateFoodItemStatus);
-// router.delete('/:restaurantId/food-item/:id', authenticate, foodItemController.deleteFoodItem);
+router.put('/:restaurantId/food-item/:id', authenticate, foodItemController.updateFoodItem);
+router.patch('/:restaurantId/food-item/:id/status', authenticate, foodItemController.updateFoodItemStatus);
+router.delete('/:restaurantId/food-item/:id', authenticate, foodItemController.deleteFoodItem);
 
 module.exports = router;

@@ -272,3 +272,238 @@ exports.getRestaurantFoodItems = async (req, res) => {
         });
     }
 };
+
+
+// Update Food Item
+
+
+exports.updateFoodItem = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const {
+            category_id,
+            name,
+            description,
+            base_price,
+            is_veg,
+        } = req.body;
+
+        // Find food item
+        const food = await FoodItem.findByPk(id);
+
+        if (!food) {
+            return res.status(404).json({
+                success: false,
+                message: "Food item not found",
+            });
+        }
+
+        // Find restaurant
+        const restaurant = await Restaurant.findByPk(
+            food.restaurant_id
+        );
+
+        if (!restaurant) {
+            return res.status(404).json({
+                success: false,
+                message: "Restaurant not found",
+            });
+        }
+
+        // Check owner or admin
+        if (
+            req.user.role !== "admin" &&
+            restaurant.owner_id !== req.user.id
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: "You are not authorized to update this food item",
+            });
+        }
+
+        // Validate category
+        if (category_id !== undefined) {
+            const category = await FoodCategory.findOne({
+                where: {
+                    id: category_id,
+                    restaurant_id: food.restaurant_id,
+                },
+            });
+
+            if (!category) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Category not found in this restaurant",
+                });
+            }
+        }
+
+        // Check duplicate food name
+        if (name !== undefined) {
+            const existingFood = await FoodItem.findOne({
+                where: {
+                    restaurant_id: food.restaurant_id,
+                    name,
+                    id: { [Op.ne]: id },
+                },
+            });
+
+            if (existingFood) {
+                return res.status(409).json({
+                    success: false,
+                    message: "Food item name already exists",
+                });
+            }
+        }
+
+        // Update food item
+        await food.update({
+            ...(category_id !== undefined && { category_id }),
+            ...(name !== undefined && { name }),
+            ...(description !== undefined && { description }),
+            ...(base_price !== undefined && { base_price }),
+            ...(is_veg !== undefined && { is_veg }),
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Food item updated successfully",
+            data: food,
+        });
+
+    } catch (error) {
+        console.error("Update Food Item Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            error: error.message,
+        });
+    }
+};
+
+// Update Food Item Status
+exports.updateFoodItemStatus = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { status } = req.body;
+
+        // Validate status
+        if (!["active", "inactive"].includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid status value. Must be 'active' or 'inactive'.",
+            });
+        }
+
+        // Find food item
+        const food = await FoodItem.findByPk(id);
+
+        if (!food) {
+            return res.status(404).json({
+                success: false,
+                message: "Food item not found",
+            });
+        }
+
+        // Find restaurant
+        const restaurant = await Restaurant.findByPk(
+            food.restaurant_id
+        );
+
+        if (!restaurant) {
+            return res.status(404).json({
+                success: false,
+                message: "Restaurant not found",
+            });
+        }
+
+        // Check owner or admin
+        if (
+            req.user.role !== "admin" &&
+            restaurant.owner_id !== req.user.id
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: "You are not authorized to update this food item status",
+            });
+        }
+
+        // Update status
+        await food.update({ status });
+
+        return res.status(200).json({
+            success: true,
+            message: "Food item status updated successfully",
+            data: food,
+        });
+
+    } catch (error) {
+        console.error("Update Food Item Status Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            error: error.message,
+        });
+    }
+};
+
+// Delete Food Item
+exports.deleteFoodItem = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        // Find food item
+        const food = await FoodItem.findByPk(id);
+
+        if (!food) {
+            return res.status(404).json({
+                success: false,
+                message: "Food item not found",
+            });
+        }
+
+        // Find restaurant
+        const restaurant = await Restaurant.findByPk(
+            food.restaurant_id
+        );
+
+        if (!restaurant) {
+            return res.status(404).json({
+                success: false,
+                message: "Restaurant not found",
+            });
+        }
+
+        // Check owner or admin
+        if (
+            req.user.role !== "admin" &&
+            restaurant.owner_id !== req.user.id
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: "You are not authorized to delete this food item",
+            });
+        }
+
+        // Delete food item
+        await food.destroy();
+
+        return res.status(200).json({
+            success: true,
+            message: "Food item deleted successfully",
+        });
+
+    } catch (error) {
+        console.error("Delete Food Item Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            error: error.message,
+        });
+    }
+};
+
