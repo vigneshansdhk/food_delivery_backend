@@ -1,0 +1,28 @@
+{
+  "name": "food_delivery_backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "nodemon index.js"
+  },
+  "author": "vigneshan",
+  "license": "ISC",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "joi": "^18.2.3",
+    "jsonwebtoken": "^9.0.3",
+    "morgan": "^1.11.0",
+    "multer": "^2.4.0",
+    "mysql2": "^3.23.2",
+    "nodemailer": "^9.0.3",
+    "nodemon": "^3.1.14",
+    "path": "^0.12.7",
+    "sequelize": "^6.37.8",
+    "uuid": "^14.0.1"
+  }
+}
