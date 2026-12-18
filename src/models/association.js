@@ -7,6 +7,9 @@ const RestaurantCuisine = require("./restaurantCuisineModel");
 
 const FoodCategory = require("./foodCategoryModel");
 const FoodItem = require("./foodItemModel");
+const FoodVariant = require("./foodVariantModel");
+const Addon = require("./addonModel");
+const FoodAddon = require("./foodAddonModel");
 
 // ========================================
 // Restaurant -> Food Categories
@@ -54,11 +57,15 @@ FoodItem.belongsTo(FoodCategory, {
 // Food Item -> Variants
 // ========================================
 
-// FoodItem.hasMany(FoodVariant, {
-//   foreignKey: "food_item_id",
-//   as: "variants",
-// });
+FoodItem.hasMany(FoodVariant, {
+  foreignKey: "food_item_id",
+  as: "variants",
+});
 
+FoodVariant.belongsTo(FoodItem, {
+  foreignKey: "food_item_id",
+  as: "food",
+});
 
 
 // ========================================
@@ -100,14 +107,43 @@ FoodItem.belongsTo(FoodCategory, {
 // Export
 // ========================================
 
+
+// Restaurant -> Addons
+Restaurant.hasMany(Addon, {
+  foreignKey: "restaurant_id",
+  as: "addons",
+});
+
+Addon.belongsTo(Restaurant, {
+  foreignKey: "restaurant_id",
+  as: "restaurant",
+});
+
+// Food Item <-> Addons
+FoodItem.belongsToMany(Addon, {
+  through: FoodAddon,
+  foreignKey: "food_item_id",
+  otherKey: "addon_id",
+  as: "addons",
+});
+
+Addon.belongsToMany(FoodItem, {
+  through: FoodAddon,
+  foreignKey: "addon_id",
+  otherKey: "food_item_id",
+  as: "foodItems",
+});
+
+
 module.exports = {
   User,
-
   Restaurant,
   RestaurantImage,
   Cuisine,
   RestaurantCuisine,
-
   FoodCategory,
   FoodItem,
+  FoodVariant,
+  Addon,
+  FoodAddon,
 };
