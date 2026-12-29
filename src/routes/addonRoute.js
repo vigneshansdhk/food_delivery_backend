@@ -45,22 +45,22 @@ router.delete(
 
 // // Food Addon APIs
 
-// router.post(
-//   "/foods/:foodId/addons",
-//   authMiddleware,
-//   addonController.attachAddonsToFood
-// );
+router.post(
+  "/attach/:foodId",
+  authenticate,
+  addonController.attachAddonsToFood
+);
 
-// router.get(
-//   "/foods/:foodId/addons",
-//   authMiddleware,
-//   addonController.getFoodAddons
-// );
+router.get(
+  "/get-all-attach/:foodId",
+  authenticate,
+  addonController.getFoodAddons
+);
 
-// router.delete(
-//   "/foods/:foodId/addons/:addonId",
-//   authMiddleware,
-//   addonController.detachAddonFromFood
-// );
+router.delete(
+  "/detach/:foodId/:addonId",
+  authenticate,
+  addonController.detachAddonFromFood
+);
 
 module.exports = router;

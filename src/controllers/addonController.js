@@ -436,3 +436,212 @@ exports.deleteAddon = async (req, res) => {
 };
 
 
+exports.attachAddonsToFood = async (req, res) => {
+  const transaction = await sequelize.transaction();
+
+  try {
+    const { foodId } = req.params;
+    const { addon_ids } = req.body;
+
+    if (
+      !Array.isArray(addon_ids) ||
+      addon_ids.length === 0 ||
+      !addon_ids.every(
+        id => Number.isSafeInteger(Number(id)) && Number(id) > 0
+      )
+    ) {
+      await transaction.rollback();
+
+      return res.status(400).json({
+        success: false,
+        message: "Valid addon_ids array is required",
+      });
+    }
+
+    const uniqueAddonIds = [...new Set(addon_ids.map(Number))];
+
+    const food = await FoodItem.findByPk(foodId);
+
+    if (!food) {
+      await transaction.rollback();
+
+      return res.status(404).json({
+        success: false,
+        message: "Food item not found",
+      });
+    }
+
+    const access = await checkRestaurantAccess(
+      food.restaurant_id,
+      req.user
+    );
+
+    if (access.error) {
+      await transaction.rollback();
+
+      return res.status(access.status).json({
+        success: false,
+        message: access.error,
+      });
+    }
+
+    // Check addons belong to same restaurant
+    const addons = await Addon.findAll({
+      where: {
+        id: {
+          [Op.in]: uniqueAddonIds,
+        },
+        restaurant_id: food.restaurant_id,
+      },
+      transaction,
+    });
+
+    if (addons.length !== uniqueAddonIds.length) {
+      await transaction.rollback();
+
+      return res.status(400).json({
+        success: false,
+        message: "One or more addons are invalid",
+      });
+    }
+
+    // Remove existing mappings
+    await FoodAddon.destroy({
+      where: {
+        food_item_id: foodId,
+      },
+      transaction,
+    });
+
+    // Create new mappings
+    const mappings = uniqueAddonIds.map(addonId => ({
+      food_item_id: foodId,
+      addon_id: addonId,
+    }));
+
+    await FoodAddon.bulkCreate(mappings, {
+      transaction,
+    });
+
+    await transaction.commit();
+
+    return res.status(200).json({
+      success: true,
+      message: "Addons assigned to food successfully",
+      data: mappings,
+    });
+
+  } catch (error) {
+    await transaction.rollback();
+
+    console.error("Attach Food Addons Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: error.message,
+    });
+  }
+};
+
+
+
+exports.getFoodAddons = async (req, res) => {
+  try {
+    const { foodId } = req.params;
+
+    const food = await FoodItem.findByPk(foodId);
+
+    if (!food) {
+      return res.status(404).json({
+        success: false,
+        message: "Food item not found",
+      });
+    }
+
+    const addons = await food.getAddons({
+      attributes: [
+        "id",
+        "name",
+        "price",
+        "is_available",
+      ],
+      joinTableAttributes: [],
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: addons,
+    });
+
+  } catch (error) {
+    console.error("Get Food Addons Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: error.message,
+    });
+  }
+};
+
+
+
+exports.detachAddonFromFood = async (req, res) => {
+  try {
+    const { foodId, addonId } = req.params;
+
+    const food = await FoodItem.findByPk(foodId);
+
+    if (!food) {
+      return res.status(404).json({
+        success: false,
+        message: "Food item not found",
+      });
+    }
+
+    const access = await checkRestaurantAccess(
+      food.restaurant_id,
+      req.user
+    );
+
+    if (access.error) {
+      return res.status(access.status).json({
+        success: false,
+        message: access.error,
+      });
+    }
+
+    const mapping = await FoodAddon.findOne({
+      where: {
+        food_item_id: foodId,
+        addon_id: addonId,
+      },
+    });
+
+    if (!mapping) {
+      return res.status(404).json({
+        success: false,
+        message: "Food addon mapping not found",
+      });
+    }
+
+    await mapping.destroy();
+
+    return res.status(200).json({
+      success: true,
+      message: "Addon removed from food successfully",
+    });
+
+  } catch (error) {
+    console.error("Detach Food Addon Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: error.message,
+    });
+  }
+};
+
+
