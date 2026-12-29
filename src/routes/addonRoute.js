@@ -13,35 +13,35 @@ router.post(
   addonController.createAddon
 );
 
-// router.get(
-//   "/restaurants/:restaurantId/addons",
-//   authMiddleware,
-//   addonController.getRestaurantAddons
-// );
+router.get(
+  "/index/:restaurantId",
+  authenticate,
+  addonController.getRestaurantAddons
+);
 
-// router.get(
-//   "/addons/:id",
-//   authMiddleware,
-//   addonController.getAddonById
-// );
+router.get(
+  "/show/:id",
+  authenticate,
+  addonController.getAddonById
+);
 
-// router.put(
-//   "/addons/:id",
-//   authMiddleware,
-//   addonController.updateAddon
-// );
+router.put(
+  "/update/:id",
+  authenticate,
+  addonController.updateAddon
+);
 
-// router.patch(
-//   "/addons/:id/availability",
-//   authMiddleware,
-//   addonController.updateAddonAvailability
-// );
+router.patch(
+  "/availability/:id",
+  authenticate,
+  addonController.updateAddonAvailability
+);
 
-// router.delete(
-//   "/addons/:id",
-//   authMiddleware,
-//   addonController.deleteAddon
-// );
+router.delete(
+  "/delete/:id",
+  authenticate,
+  addonController.deleteAddon
+);
 
 // // Food Addon APIs
 

@@ -117,3 +117,322 @@ exports.createAddon = async (req, res) => {
     });
   }
 };
+
+//index
+
+exports.getRestaurantAddons = async (req, res) => {
+  try {
+    const { restaurantId } = req.params;
+
+    const {
+      page = 1,
+      limit = 10,
+      search,
+      is_available,
+    } = req.query;
+
+    const access = await checkRestaurantAccess(
+      restaurantId,
+      req.user
+    );
+
+    if (access.error) {
+      return res.status(access.status).json({
+        success: false,
+        message: access.error,
+      });
+    }
+
+    const pageNumber = Math.max(1, Number(page) || 1);
+    const limitNumber = Math.min(
+      100,
+      Math.max(1, Number(limit) || 10)
+    );
+
+    const where = {
+      restaurant_id: restaurantId,
+    };
+
+    if (search) {
+      where.name = {
+        [Op.like]: `%${search}%`,
+      };
+    }
+
+    if (is_available !== undefined) {
+      if (!["true", "false"].includes(is_available)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid is_available value",
+        });
+      }
+
+      where.is_available = is_available === "true";
+    }
+
+    const { count, rows } = await Addon.findAndCountAll({
+      where,
+      limit: limitNumber,
+      offset: (pageNumber - 1) * limitNumber,
+      order: [["id", "DESC"]],
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: rows,
+      pagination: {
+        total: count,
+        page: pageNumber,
+        limit: limitNumber,
+        totalPages: Math.ceil(count / limitNumber),
+      },
+    });
+
+  } catch (error) {
+    console.error("Get Restaurant Addons Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: error.message,
+    });
+  }
+};
+
+
+// Get Addon by ID
+
+
+exports.getAddonById = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const addon = await Addon.findByPk(id);
+
+    if (!addon) {
+      return res.status(404).json({
+        success: false,
+        message: "Addon not found",
+      });
+    }
+
+    const access = await checkRestaurantAccess(
+      addon.restaurant_id,
+      req.user
+    );
+
+    if (access.error) {
+      return res.status(access.status).json({
+        success: false,
+        message: access.error,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: addon,
+    });
+
+  } catch (error) {
+    console.error("Get Addon Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: error.message,
+    });
+  }
+};
+
+
+// Update Addon
+
+exports.updateAddon = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, price } = req.body;
+
+    const addon = await Addon.findByPk(id);
+
+    if (!addon) {
+      return res.status(404).json({
+        success: false,
+        message: "Addon not found",
+      });
+    }
+
+    const access = await checkRestaurantAccess(
+      addon.restaurant_id,
+      req.user
+    );
+
+    if (access.error) {
+      return res.status(access.status).json({
+        success: false,
+        message: access.error,
+      });
+    }
+
+    if (name !== undefined && !name.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Addon name cannot be empty",
+      });
+    }
+
+    if (
+      price !== undefined &&
+      (
+        price === "" ||
+        !Number.isFinite(Number(price)) ||
+        Number(price) < 0
+      )
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid addon price is required",
+      });
+    }
+
+    if (name !== undefined) {
+      const existingAddon = await Addon.findOne({
+        where: {
+          restaurant_id: addon.restaurant_id,
+          name: name.trim(),
+          id: { [Op.ne]: id },
+        },
+      });
+
+      if (existingAddon) {
+        return res.status(409).json({
+          success: false,
+          message: "Addon name already exists",
+        });
+      }
+    }
+
+    await addon.update({
+      ...(name !== undefined && { name: name.trim() }),
+      ...(price !== undefined && { price }),
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Addon updated successfully",
+      data: addon,
+    });
+
+  } catch (error) {
+    console.error("Update Addon Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: error.message,
+    });
+  }
+};
+
+// availability
+
+
+exports.updateAddonAvailability = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { is_available } = req.body;
+
+    if (typeof is_available !== "boolean") {
+      return res.status(400).json({
+        success: false,
+        message: "is_available must be true or false",
+      });
+    }
+
+    const addon = await Addon.findByPk(id);
+
+    if (!addon) {
+      return res.status(404).json({
+        success: false,
+        message: "Addon not found",
+      });
+    }
+
+    const access = await checkRestaurantAccess(
+      addon.restaurant_id,
+      req.user
+    );
+
+    if (access.error) {
+      return res.status(access.status).json({
+        success: false,
+        message: access.error,
+      });
+    }
+
+    await addon.update({ is_available });
+
+    return res.status(200).json({
+      success: true,
+      message: "Addon availability updated successfully",
+      data: addon,
+    });
+
+  } catch (error) {
+    console.error("Update Addon Availability Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: error.message,
+    });
+  }
+};
+
+
+//  Delete 
+
+
+exports.deleteAddon = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const addon = await Addon.findByPk(id);
+
+    if (!addon) {
+      return res.status(404).json({
+        success: false,
+        message: "Addon not found",
+      });
+    }
+
+    const access = await checkRestaurantAccess(
+      addon.restaurant_id,
+      req.user
+    );
+
+    if (access.error) {
+      return res.status(access.status).json({
+        success: false,
+        message: access.error,
+      });
+    }
+
+    await addon.destroy();
+
+    return res.status(200).json({
+      success: true,
+      message: "Addon deleted successfully",
+    });
+
+  } catch (error) {
+    console.error("Delete Addon Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+      error: error.message,
+    });
+  }
+};
+
+
